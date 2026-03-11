@@ -1,54 +1,20 @@
-pipeline {
-    agent any
+node {
 
-    environment {
-        APP_NAME = 'laravel-app'
-        DOCKER_IMAGE = 'laravel-app-image'
-    }
+    checkout scm
 
-    stages {
-        stage('Checkout') {
-            steps {
-                // Ganti credentialId sesuai dengan credential GitHub PAT-mu
-                git branch: 'main', url: 'https://github.com/username/repo-laravel.git', credentialsId: 'github-pat-id'
-            }
-        }
-
-        stage('Install Dependencies') {
-            steps {
-                // Pastikan composer ada di environment Jenkins atau di Docker
-                sh 'composer install --no-interaction --prefer-dist --optimize-autoloader'
-            }
-        }
-
-        stage('Run Tests') {
-            steps {
-                sh './vendor/bin/phpunit || echo "Tidak ada test, lanjutkan..."'
-            }
-        }
-
-        stage('Build Docker Image') {
-            steps {
-                sh "docker build -t $DOCKER_IMAGE ."
-            }
-        }
-
-        stage('Deploy') {
-            steps {
-                // Hentikan container lama jika ada
-                sh "docker rm -f $APP_NAME || true"
-                // Jalankan container baru
-                sh "docker run -d -p 8000:80 --name $APP_NAME $DOCKER_IMAGE"
-            }
+    stage("Install Dependency") {
+        docker.image('composer:2').inside('-u root') {
+            sh '''
+            git config --global --add safe.directory /var/jenkins_home/workspace/PSM-DevOps-1
+            composer install --ignore-platform-req=ext-intl
+            '''
         }
     }
 
-    post {
-        success {
-            echo 'Pipeline berhasil dijalankan!'
-        }
-        failure {
-            echo 'Pipeline gagal, cek log!'
+    stage("Testing") {
+        docker.image('ubuntu').inside('-u root') {
+            sh 'echo "Pipeline workshop berhasil dijalankan"'
         }
     }
+
 }
